@@ -368,6 +368,23 @@ export default function App() {
         <ReceiptDetailModal
           txn={selectedReceipt}
           onClose={() => setSelectedReceipt(null)}
+          onPayAgain={(txn) => {
+            setSelectedReceipt(null);
+            setPaymentTarget({
+              isValid: true,
+              vpa: txn.payeeVpa || '',
+              name: txn.payeeName || txn.title || txn.payeeVpa || 'UPI Payment',
+              amount: null,
+              currency: 'INR',
+              note: txn.note || 'Repeat payment',
+              raw: txn.payeeVpa || ''
+            });
+          }}
+          onViewHistory={() => {
+            setSelectedReceipt(null);
+            setIsPassbookOpen(true);
+          }}
+          onHelp={() => showToast('ApexPay is a payment simulation. No real bank transfer was made.')}
         />
       </div>
     </div>

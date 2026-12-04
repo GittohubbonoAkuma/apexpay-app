@@ -85,15 +85,15 @@ export default function QRScannerModal({ isOpen, onClose, onTargetDetected, init
         // Request the rear camera directly; device enumeration can be empty before permission is granted.
         const config = {
           fps: 10,
-          qrbox: (viewfinderWidth, viewfinderHeight) => {
-            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-            const qrboxSize = Math.floor(minEdge * 0.7);
-            return { width: qrboxSize, height: qrboxSize };
-          },
-          aspectRatio: 1.0,
+
+          // Use a large rectangular scanning area.
+          qrbox: (viewfinderWidth, viewfinderHeight) => ({
+            width: Math.floor(viewfinderWidth * 0.92),
+            height: Math.floor(viewfinderHeight * 0.82)
+          }),
+
           disableFlip: false
         };
-
         const onScanSuccess = (decodedText) => {
           if (!mountedRef.current) return;
           handleDecodedText(decodedText);
@@ -192,149 +192,216 @@ export default function QRScannerModal({ isOpen, onClose, onTargetDetected, init
 
   if (!isOpen) return null;
 
+  
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col p-4 max-w-md mx-auto">
-      {/* Hidden file scanner div */}
-      <div id="hidden-file-reader" className="hidden"></div>
+    <div className="scanner-screen fixed inset-0 z-50 flex flex-col bg-black text-white">
 
-      {/* Top Header */}
-      <div className="flex items-center justify-between text-white py-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-            <Camera className="w-4 h-4 text-cyan-300" />
-          </div>
-          <div>
-            <h3 className="font-bold text-sm">Scan & Pay</h3>
-            <p className="text-[11px] text-slate-300">Point at any UPI QR code</p>
-          </div>
-        </div>
+      {/* Hidden QR image scanner */}
+      <div id="hidden-file-reader" className="hidden" />
 
-        <button
-          onClick={() => {
-            stopScanner();
-            onClose();
-          }}
-          className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition active:scale-95"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
+      {/* FULL SCREEN CAMERA */}
+      <section className="scanner-preview relative flex-1 min-h-0 overflow-hidden">
 
-      {/* Mode Switcher Tabs */}
-      <div className="flex bg-white/10 p-1 rounded-xl my-2 border border-white/10">
-        <button
-          onClick={() => setActiveTab('camera')}
-          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-            activeTab === 'camera' ? 'bg-cyan-500 text-slate-900 shadow' : 'text-slate-300 hover:text-white'
-          }`}
-        >
-          Camera Scanner
-        </button>
-        <button
-          onClick={() => setActiveTab('manual')}
-          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-            activeTab === 'manual' ? 'bg-cyan-500 text-slate-900 shadow' : 'text-slate-300 hover:text-white'
-          }`}
-        >
-          Enter UPI / Phone
-        </button>
-      </div>
-
-      {/* Center Content */}
-      <div className="flex-1 flex flex-col items-center justify-center my-2">
         {activeTab === 'camera' ? (
-          <div className="relative w-full max-w-[300px] aspect-square rounded-3xl overflow-hidden border-2 border-cyan-400/40 shadow-2xl bg-slate-950 flex items-center justify-center">
-            {/* The scanner renders into this element */}
-            <div id="html5-qrcode-reader" className="w-full h-full"></div>
+          <>
+            {/* Camera feed */}
+            <div
+              id="html5-qrcode-reader"
+              className="scanner-camera absolute inset-0 h-full w-full"
+            />
 
-            {/* Target Reticle Overlay */}
-            {!cameraError && (
-              <div className="absolute inset-0 pointer-events-none p-6 flex flex-col justify-between z-10">
-                <div className="flex justify-between">
-                  <div className="w-8 h-8 border-t-4 border-l-4 border-cyan-400 rounded-tl-xl" />
-                  <div className="w-8 h-8 border-t-4 border-r-4 border-cyan-400 rounded-tr-xl" />
-                </div>
-                <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent animate-pulse" />
-                <div className="flex justify-between">
-                  <div className="w-8 h-8 border-b-4 border-l-4 border-cyan-400 rounded-bl-xl" />
-                  <div className="w-8 h-8 border-b-4 border-r-4 border-cyan-400 rounded-br-xl" />
-                </div>
-              </div>
-            )}
+            {/* TOP HEADER */}
+            <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-4 px-5 pt-8">
 
-            {/* Error state */}
+              <button
+                onClick={() => {
+                  stopScanner();
+                  onClose();
+                }}
+                className="w-10 h-10 flex items-center justify-center rounded-full bg-black/40 backdrop-blur text-white"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <h3 className="text-2xl sm:text-3xl font-extrabold drop-shadow-lg">
+                Scan any QR code
+              </h3>
+
+            </div>
+
+            {/* CAMERA ERROR */}
             {cameraError && (
-              <div className="absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center text-white z-20">
-                <AlertCircle className="w-10 h-10 text-amber-400 mb-3" />
-                <p className="text-xs text-slate-200 mb-4 leading-relaxed">{cameraError}</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleRetryCamera}
-                    className="px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white font-semibold text-xs rounded-lg transition flex items-center gap-1.5"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Retry</span>
-                  </button>
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 bg-cyan-500 text-slate-900 font-bold text-xs rounded-lg hover:bg-cyan-400 transition"
-                  >
-                    Upload QR Image
-                  </button>
-                </div>
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center">
+
+                <AlertCircle className="w-12 h-12 text-amber-400 mb-4" />
+
+                <p className="text-sm text-white mb-5">
+                  {cameraError}
+                </p>
+
+                <button
+                  onClick={handleRetryCamera}
+                  className="px-5 py-3 rounded-full bg-cyan-400 text-black font-bold"
+                >
+                  <RefreshCw className="inline w-4 h-4 mr-2" />
+                  Retry camera
+                </button>
+
               </div>
             )}
-          </div>
-        ) : (
-          <form onSubmit={handleManualSubmit} className="w-full bg-slate-900/90 border border-white/10 rounded-2xl p-5 text-white">
-            <h4 className="text-sm font-bold mb-1">Direct Transfer</h4>
-            <p className="text-xs text-slate-400 mb-4">Enter Payee's UPI ID or Mobile Number</p>
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                  UPI ID or Phone Number
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. name@upi or 9876543210"
-                  value={manualInput}
-                  onChange={(e) => setManualInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm font-mono"
-                  autoFocus
-                />
+            {/* CAMERA CONTROLS */}
+            {!cameraError && (
+              <div className="absolute bottom-0 left-0 right-0 z-20 flex justify-around items-center px-4 pb-7 pt-16 bg-gradient-to-t from-black/80 to-transparent">
+
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex flex-col items-center gap-2"
+                >
+                  <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+                    <ImageIcon className="w-6 h-6" />
+                  </span>
+                  <span className="text-sm font-semibold">Gallery</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('manual')}
+                  className="flex flex-col items-center gap-2"
+                >
+                  <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+                    <Camera className="w-6 h-6" />
+                  </span>
+                  <span className="text-sm font-semibold">Enter UPI</span>
+                </button>
+
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex flex-col items-center gap-2"
+                >
+                  <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-6 h-6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3z" />
+                    </svg>
+                  </span>
+                  <span className="text-sm font-semibold">Scan image</span>
+                </button>
+
               </div>
+            )}
+
+          </>
+        ) : (
+
+          /* MANUAL UPI ENTRY */
+          <div className="h-full flex flex-col justify-center px-5">
+
+            <h3 className="text-2xl font-bold mb-2">
+              Enter UPI details
+            </h3>
+
+            <p className="text-sm text-slate-400 mb-6">
+              Pay using a UPI ID or mobile number
+            </p>
+
+            <form
+              onSubmit={handleManualSubmit}
+              className="bg-slate-900 rounded-3xl p-5 border border-white/10"
+            >
+
+              <label className="text-sm font-semibold block mb-2">
+                UPI ID or mobile number
+              </label>
+
+              <input
+                type="text"
+                placeholder="name@upi or 9876543210"
+                value={manualInput}
+                onChange={(e) => setManualInput(e.target.value)}
+                className="w-full p-4 rounded-xl bg-slate-800 border border-slate-700 text-white"
+                autoFocus
+              />
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-cyan-500/20"
+                className="w-full mt-4 p-4 rounded-xl bg-cyan-400 text-black font-bold"
               >
-                <span>Proceed to Pay</span>
-                <ArrowRight className="w-4 h-4" />
+                Proceed to pay
+                <ArrowRight className="inline ml-2 w-5 h-5" />
               </button>
-            </div>
-          </form>
+
+            </form>
+
+            <button
+              onClick={() => setActiveTab('camera')}
+              className="mt-5 text-cyan-300 text-sm"
+            >
+              Back to scanner
+            </button>
+
+          </div>
+
         )}
 
-        {/* Upload QR from gallery */}
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs transition border border-white/10"
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-cyan-300" />
-            <span>Upload QR from Gallery</span>
-          </button>
+      </section>
+
+      {/* BOTTOM PAYMENT SHORTCUTS */}
+
+      <div className="scanner-footer shrink-0 px-5 pt-4 pb-6 space-y-3">
+
+        <input
+          type="file"
+          accept="image/*"
+          
+          ref={fileInputRef}
+          onChange={handleFileUpload}
+          className="hidden"
+        />
+
+        <button
+          onClick={() => setActiveTab('manual')}
+          className="w-full flex items-center justify-between rounded-full bg-[#303030] border border-white/20 px-5 py-4 font-bold text-white shadow-lg"
+        >
+          <span>Enter Mobile Number to Pay</span>
+          <ArrowRight className="w-5 h-5 text-cyan-300" />
+        </button>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-cyan-400/30 bg-gradient-to-r from-emerald-950 to-cyan-950 p-4">
+
+          <div className="w-11 h-11 rounded-xl bg-cyan-300/10 flex items-center justify-center text-cyan-300">
+            <svg
+              viewBox="0 0 24 24"
+              className="w-7 h-7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+
+          <div>
+            <p className="font-bold text-sm">
+              Secure payments with ApexPay
+            </p>
+            <p className="text-xs text-slate-300">
+              Demo payment environment
+            </p>
+          </div>
+
         </div>
+
       </div>
+
     </div>
   );
+
+  
 }

@@ -58,3 +58,60 @@ div:has(> a[href*="netlify.com"]) {
 .animate-scale-up {
   animation: scaleUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Full-screen QR scanner */
+
+.scanner-screen {
+  height: 100dvh;
+  min-height: 100vh;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.scanner-preview {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: #111827;
+}
+
+.scanner-camera,
+.scanner-camera > div {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+}
+
+.scanner-camera video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center;
+}
+
+.scanner-footer {
+  background: #050505;
+  padding-top: 1rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+/* Hide default scanner dashboard controls */
+.scanner-camera #html5-qrcode-anchor-scan-type-change,
+.scanner-camera #html5-qrcode-button-camera-stop,
+.scanner-camera #html5-qrcode-button-camera-start,
+.scanner-camera #html5-qrcode-button-file-selection {
+  display: none !important;
+}
+
+/* Smaller phones */
+@media (max-height: 700px) {
+  .scanner-footer {
+    padding-top: 0.5rem;
+  }
+
+  .scanner-footer > button {
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+}
