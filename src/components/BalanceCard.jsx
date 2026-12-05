@@ -134,3 +134,4 @@ export default function BalanceCard({ balance, onUpdateBalance, onOpenAddMoney, 
   );
 }
 //hello
+//hi and hello
